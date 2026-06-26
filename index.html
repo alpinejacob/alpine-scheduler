@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alpine Schedule">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Alpine Schedule — Mobile</title>
+<style>
+  :root{
+    --d-Masonry:#b45309; --d-Masonry-bg:#fef3e2;
+    --d-Landscaping:#15803d; --d-Landscaping-bg:#e7f6ec;
+    --d-Irrigation:#0369a1; --d-Irrigation-bg:#e3f2fb;
+    --d-Carpentry:#7c3aed; --d-Carpentry-bg:#f1e9fe;
+    --d-Driver:#475569; --d-Driver-bg:#eef1f5;
+    --d-Yard:#a16207; --d-Yard-bg:#fbf3df;
+    --d-Other:#374151; --d-Other-bg:#eef0f2;
+    --blue:#2563eb;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#f1f2f4;color:#1a1a1a;
+    font-family:-apple-system,'Inter',system-ui,sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+  .hdr{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e5e7eb;
+    padding:max(8px,env(safe-area-inset-top)) 12px 8px;display:flex;flex-direction:column;gap:8px}
+  .hdr .row{display:flex;align-items:center;gap:8px}
+  .hdr h1{font-size:17px;font-weight:800;margin:0;letter-spacing:-.02em;flex:1}
+  .status{font-size:11px;color:#6b7280}
+  .status.warn{color:#b45309;font-weight:700}
+  .status.ok{color:#15803d}
+  .seg{display:inline-flex;border:1px solid #d1d5db;border-radius:9px;overflow:hidden;background:#fff}
+  .seg button{border:0;background:transparent;padding:8px 14px;font-size:14px;font-weight:700;color:#6b7280;min-height:38px}
+  .seg button.on{background:var(--blue);color:#fff}
+  .iconbtn{border:1px solid #d1d5db;background:#fff;border-radius:9px;min-width:40px;height:38px;font-size:17px;font-weight:700;color:#111;display:flex;align-items:center;justify-content:center}
+  .iconbtn:active{background:#eef2ff}
+  .daylabel{flex:1;text-align:center;font-weight:800;font-size:15px}
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0;-webkit-overflow-scrolling:touch}
+  .strip::-webkit-scrollbar{display:none}
+  .dchip{flex:0 0 auto;border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:6px 10px;text-align:center;min-width:52px}
+  .dchip.on{background:var(--blue);border-color:var(--blue)}
+  .dchip.on *{color:#fff}
+  .dchip .d{font-size:11px;color:#6b7280;font-weight:700}
+  .dchip .n{font-size:16px;font-weight:800}
+  .dchip.today{box-shadow:inset 0 -3px 0 #f59e0b}
+  .offbar{background:#fef3e2;color:#7c4a02;border:1px solid #f6c177;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.35;margin:8px 12px 0}
+
+  .wrap{padding:10px 12px 100px}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;margin-bottom:10px;overflow:hidden}
+  .card .top{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid #f0f0f0}
+  .card .top .ref{font-weight:800;font-size:16px}
+  .card .top .nm{font-size:12px;color:#6b7280;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .top .rm{border:0;background:transparent;color:#b91c1c;font-size:20px;padding:2px 6px}
+  .card .body{padding:10px 12px;display:flex;flex-wrap:wrap;gap:7px;min-height:30px;align-items:flex-start}
+  .achip{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;font-size:14px;font-weight:700;border:1px solid transparent}
+  .achip.conflict{outline:2px solid #dc2626;outline-offset:1px}
+  .pool .achip{font-weight:600}
+  .empty{color:#aeb3bb;font-size:13px;padding:4px 2px}
+  .addbtn{display:block;width:100%;border:1.5px dashed #c3c9d2;background:#fbfcff;color:var(--blue);
+    font-weight:800;font-size:14px;padding:11px;border-radius:0 0 14px 14px;border-left:0;border-right:0;border-bottom:0}
+  .addbtn:active{background:#eef2ff}
+  .sectionlabel{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;margin:14px 2px 6px}
+
+  /* week table */
+  .wktbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid #e5e7eb;border-radius:12px;background:#fff}
+  table.wk{border-collapse:separate;border-spacing:0;width:100%}
+  table.wk th,table.wk td{border-bottom:1px solid #eee;border-right:1px solid #f0f0f0;padding:7px 8px;vertical-align:top;font-size:12px}
+  table.wk thead th{position:sticky;top:0;background:#f4f5f7;font-size:11px;text-align:center;z-index:2}
+  table.wk th.pc,table.wk td.pc{position:sticky;left:0;background:#f7f8fa;text-align:left;min-width:96px;z-index:1;font-weight:800}
+  table.wk td.daycell{min-width:104px}
+  table.wk td.daycell:active{background:#eef2ff}
+  .wname{display:block;padding:2px 0;color:#1f2937}
+  .wkcount{font-size:10px;color:#6b7280;font-weight:700}
+
+  /* bottom sheet */
+  .ovl{position:fixed;inset:0;background:rgba(0,0,0,.34);z-index:40;display:none}
+  .ovl.show{display:block}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:18px 18px 0 0;
+    max-height:88vh;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+  .sheet.show{display:flex}
+  .sheet .sh{padding:12px 16px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:10px}
+  .sheet .sh .t{font-weight:800;font-size:16px;flex:1}
+  .sheet .sh .done{border:0;background:var(--blue);color:#fff;font-weight:800;border-radius:9px;padding:9px 15px;font-size:14px}
+  .sheet .sb{overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 0}
+  .sheet .search{margin:8px 16px}
+  .sheet .search input{width:100%;font-size:16px;padding:11px 12px;border:1px solid #d1d5db;border-radius:11px}
+  .disc-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;padding:10px 16px 4px}
+  .prow{display:flex;align-items:center;gap:11px;padding:11px 16px;border-bottom:1px solid #f4f4f5}
+  .prow:active{background:#f6f8ff}
+  .prow .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .prow .nm{flex:1;font-weight:700;font-size:15px}
+  .prow .rl{font-size:12px;color:#6b7280}
+  .prow .ck{width:24px;height:24px;border-radius:7px;border:2px solid #c9ced6;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+  .prow.on .ck{background:var(--blue);border-color:var(--blue)}
+  .opt{padding:14px 16px;border-bottom:1px solid #f4f4f5;font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .opt:active{background:#f6f8ff}
+  .opt.danger{color:#b91c1c}
+  .menuitem{padding:15px 16px;border-bottom:1px solid #f4f4f5;font-size:16px;font-weight:700}
+  .menuitem:active{background:#f6f8ff}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;
+    padding:10px 16px;border-radius:11px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+  .toast.show{opacity:.95}
+
+  /* print */
+  #printRoot{display:none}
+  @media print{
+    body>*{display:none !important}
+    #printRoot{display:block !important}
+    .p-title{font-size:18px;font-weight:700}
+    .p-sub{font-size:11px;color:#444;margin-bottom:8px}
+    table.p-tbl{border-collapse:collapse;width:100%;font-size:10px;table-layout:fixed}
+    .p-tbl th,.p-tbl td{border:1px solid #888;padding:4px 6px;vertical-align:top;text-align:left;word-wrap:break-word}
+    .p-tbl thead th{background:#ececec}
+    .p-proj{width:120px}.p-proj .p-pn{font-size:8.5px;color:#666}
+  }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="row">
+      <h1>Alpine Schedule</h1>
+      <span class="status" id="status">…</span>
+      <button class="iconbtn" onclick="openMenu()" aria-label="Menu">⋯</button>
+    </div>
+    <div class="row">
+      <div class="seg" id="modeSeg">
+        <button data-mode="day" class="on">Day</button>
+        <button data-mode="week">Week</button>
+      </div>
+      <button class="iconbtn" onclick="nav(-1)">‹</button>
+      <span class="daylabel" id="rangeLbl">—</span>
+      <button class="iconbtn" onclick="nav(1)">›</button>
+      <button class="iconbtn" style="font-size:12px;font-weight:800" onclick="goToday()">Today</button>
+    </div>
+    <div class="strip" id="strip"></div>
+  </div>
+  <div id="offbar" class="offbar" style="display:none"></div>
+  <div class="wrap" id="content"></div>
+
+  <div class="ovl" id="ovl" onclick="closeSheet()"></div>
+  <div class="sheet" id="sheet"></div>
+  <div id="printRoot"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const EMBED={"workers":[{"id":"name:Acosta, Jose","name":"Acosta, Jose","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"52","name":"Alves, Jose","discipline":"Masonry","role":"Supervisor","trade":"Operator"},{"id":"name:Amador, Elmer","name":"Amador, Elmer","discipline":"Masonry","role":"Supervisor","trade":"Foreman"},{"id":"name:Chavez, Desiderio","name":"Chavez, Desiderio","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"name:Da Silva Dos Santos, Rui","name":"Da Silva Dos Santos, Rui","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"name:Domingues, Manuel","name":"Domingues, Manuel","discipline":"Masonry","role":"Supervisor","trade":"Foreman"},{"id":"name:Espinal Flores, Juan","name":"Espinal Flores, Juan","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"54","name":"Fuentes, Seferino","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"56","name":"Huezo, Miguel","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"67","name":"Lopez, Marvin","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"51","name":"Mendez, Manuel","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"53","name":"Mendez, Nelson","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"50","name":"Perez, Rafael","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"57","name":"Sorto, Nelson","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"name:Velasquez, Osman","name":"Velasquez, Osman","discipline":"Masonry","role":"Laborer","trade":"Laborer"},{"id":"60","name":"Cruz Amaya, Josue Alexander","discipline":"Landscaping","role":"Laborer","trade":"Laborer"},{"id":"77","name":"Dasilva, Paulo","discipline":"Landscaping","role":"Laborer","trade":""},{"id":"name:Escalante, Jexon","name":"Escalante, Jexon","discipline":"Landscaping","role":"Laborer","trade":"Laborer"},{"id":"29","name":"Hernandez, Melvin A","discipline":"Landscaping","role":"Driver","trade":"Laborer"},{"id":"74","name":"Jardine, Devin S","discipline":"Landscaping","role":"Supervisor","trade":""},{"id":"name:Lovos,Juan","name":"Lovos,Juan","discipline":"Landscaping","role":"Laborer","trade":"Laborer"},{"id":"13","name":"Martinez, Chris","discipline":"Landscaping","role":"Supervisor","trade":""},{"id":"78","name":"Santamaria, Fredy A","discipline":"Landscaping","role":"Laborer","trade":"Laborer"},{"id":"name:Contreras, Sal","name":"Contreras, Sal","discipline":"Irrigation","role":"Supervisor","trade":""},{"id":"75","name":"Murtezaoglu, Alipasa","discipline":"Carpentry","role":"Carpenter","trade":""},{"id":"20","name":"Walker, Kenneth","discipline":"Carpentry","role":"Supervisor","trade":""},{"id":"name:Ruiz, Milton","name":"Ruiz, Milton","discipline":"Driver","role":"Driver","trade":"Laborer"},{"id":"name:Alves, Joe Jr","name":"Alves, Joe Jr","discipline":"Yard","role":"Laborer","trade":""}],"projects":[{"number":"23-39","name":"Lower Manhattan Coastal Resiliency","reference":"LMCR","status":"Bidding"},{"number":"23-70","name":"37-39 Perry Street","reference":"","status":"Construction"},{"number":"24-20","name":"Grand Army Plaza","reference":"GAP","status":"Construction"},{"number":"25-42","name":"Green-Wood Cemetery Canna Path","reference":"GWC","status":"Construction"},{"number":"26-06","name":"Governors Island Building 140 Main Service Phase 2","reference":"Gov","status":"Construction"}],"disciplines":["Masonry","Landscaping","Irrigation","Carpentry","Driver","Yard"]};
+let DATA={workers:EMBED.workers,projects:EMBED.projects,disciplines:EMBED.disciplines,today:iso(new Date())};
+let state={mode:"day",activeDay:iso(new Date()),assignments:{},rows:[],customProjects:[],frequent:{counts:{},recent:[]}};
+let online=false, dirty=false, saveTimer=null;
+const LS_KEY="alpine_scheduler_v1";
+
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function parseISO(s){const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function mondayOf(d){const x=new Date(d);const wd=(x.getDay()+6)%7;return addDays(x,-wd);}
+function weekDays(){const mon=mondayOf(parseISO(state.activeDay));return Array.from({length:5},(_,i)=>iso(addDays(mon,i)));}
+function dayLabel(dISO){const d=parseISO(dISO);return DOW[(d.getDay()+6)%7]+" "+MON[d.getMonth()]+" "+d.getDate();}
+function shortName(n){if(n&&n.includes(",")){const[l,f]=n.split(",").map(s=>s.trim());return(f?f+" ":"")+l;}return n||"";}
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function allProjects(){return DATA.projects.concat(state.customProjects||[]);}
+function projById(num){return allProjects().find(p=>String(p.number)===String(num));}
+function discColor(d){return getComputedStyle(document.documentElement).getPropertyValue("--d-"+(d||"Other"))||"#374151";}
+function discBg(d){return getComputedStyle(document.documentElement).getPropertyValue("--d-"+(d||"Other")+"-bg")||"#eee";}
+function cellWorkers(dISO,proj){return(state.assignments[dISO]&&state.assignments[dISO][proj])||[];}
+function sortedCell(dISO,proj){return cellWorkers(dISO,proj).slice().sort((a,b)=>a.name.localeCompare(b.name));}
+
+async function boot(){
+  try{
+    const r=await fetch("/api/data",{cache:"no-store"}); if(!r.ok)throw 0;
+    const j=await r.json(); DATA=j;
+    if(j.schedule){state.assignments=j.schedule.assignments||{};state.rows=j.schedule.rows||[];state.customProjects=j.schedule.customProjects||[];}
+    if(j.frequent)state.frequent={counts:j.frequent.counts||{},recent:j.frequent.recent||[]};
+    if(j.today)state.activeDay=j.today;
+    online=true; mirrorLocal(); setStatus("ok","saved");
+  }catch(e){ online=false; loadLocal(); setStatus("warn","on-device"); }
+  updateOff();
+  $("#modeSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+  render();
+}
+function setMode(m){state.mode=m;$("#modeSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));render();}
+function nav(dir){state.activeDay=iso(addDays(parseISO(state.activeDay), state.mode==="day"?dir:7*dir));render();}
+function goToday(){state.activeDay=DATA.today||iso(new Date());render();}
+
+function render(){
+  $("#rangeLbl").textContent = state.mode==="day" ? dayLabel(state.activeDay)
+    : (function(){const w=weekDays();const a=parseISO(w[0]),b=parseISO(w[4]);return MON[a.getMonth()]+" "+a.getDate()+" – "+(a.getMonth()===b.getMonth()?"":MON[b.getMonth()]+" ")+b.getDate();})();
+  renderStrip();
+  state.mode==="day"?renderDay():renderWeek();
+}
+function renderStrip(){
+  const strip=$("#strip"); strip.innerHTML="";
+  const mon=mondayOf(parseISO(state.activeDay));
+  for(let i=0;i<7;i++){
+    const dISO=iso(addDays(mon,i)); const d=parseISO(dISO);
+    const c=document.createElement("div");
+    c.className="dchip"+(dISO===state.activeDay?" on":"")+(dISO===DATA.today?" today":"");
+    c.innerHTML='<div class="d">'+DOW[i]+'</div><div class="n">'+d.getDate()+'</div>';
+    c.onclick=()=>{ state.activeDay=dISO; if(state.mode==="week")state.mode="day",$("#modeSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.mode==="day")); render(); };
+    strip.appendChild(c);
+  }
+}
+function renderDay(){
+  const dISO=state.activeDay, wrap=$("#content"); wrap.innerHTML="";
+  if(state.rows.length===0){
+    const e=document.createElement("div"); e.className="card"; e.style.padding="22px"; e.style.textAlign="center"; e.style.color="#6b7280";
+    e.innerHTML='<b style="display:block;color:#111;margin-bottom:6px">No projects yet</b>Tap <b>＋ Add project</b> below to start.';
+    wrap.appendChild(e);
+  }
+  state.rows.forEach(num=>{
+    const p=projById(num)||{number:num,name:"",reference:""};
+    const card=document.createElement("div"); card.className="card";
+    const top=document.createElement("div"); top.className="top";
+    top.innerHTML='<span class="ref">'+escapeHtml(p.reference||p.number)+'</span><span class="nm">'+escapeHtml(p.number+(p.custom?" · ad-hoc":"")+" — "+(p.name||""))+'</span>';
+    const rm=document.createElement("button"); rm.className="rm"; rm.textContent="×"; rm.onclick=()=>removeProjectRow(num);
+    top.appendChild(rm); card.appendChild(top);
+    const body=document.createElement("div"); body.className="body";
+    const ws=sortedCell(dISO,num);
+    if(ws.length===0){const em=document.createElement("div");em.className="empty";em.textContent="No one assigned";body.appendChild(em);}
+    const conf=dayCounts(dISO);
+    ws.forEach(w=>body.appendChild(chipEl(w,num,dISO,conf[w.id]>1)));
+    card.appendChild(body);
+    const add=document.createElement("button"); add.className="addbtn"; add.textContent="＋ Add workers";
+    add.onclick=()=>openPicker(num,dISO); card.appendChild(add);
+    wrap.appendChild(card);
+  });
+  // add project
+  const ap=document.createElement("button"); ap.className="addbtn"; ap.style.border="1.5px dashed #c3c9d2"; ap.style.borderRadius="12px"; ap.style.marginTop="2px";
+  ap.textContent="＋ Add project"; ap.onclick=addProjectSheet; wrap.appendChild(ap);
+  // unallocated
+  const used=new Set(); state.rows.forEach(pn=>cellWorkers(dISO,pn).forEach(w=>used.add(w.id)));
+  const free=DATA.workers.filter(w=>!used.has(w.id)).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const lab=document.createElement("div"); lab.className="sectionlabel"; lab.textContent="Unallocated ("+free.length+")"; wrap.appendChild(lab);
+  const uc=document.createElement("div"); uc.className="card"; const ub=document.createElement("div"); ub.className="body pool";
+  if(free.length===0){const em=document.createElement("div");em.className="empty";em.textContent="Everyone is allocated";ub.appendChild(em);}
+  free.forEach(w=>{
+    const c=document.createElement("span"); c.className="achip"; c.style.background=discBg(w.discipline); c.style.color=discColor(w.discipline);
+    c.textContent=shortName(w.name); c.onclick=()=>assignWorkerSheet(w.id,dISO); ub.appendChild(c);
+  });
+  uc.appendChild(ub); wrap.appendChild(uc);
+}
+function chipEl(w,proj,dISO,conflict){
+  const c=document.createElement("span"); c.className="achip"+(conflict?" conflict":"");
+  c.style.background=discBg(w.discipline); c.style.color=discColor(w.discipline);
+  c.innerHTML=escapeHtml(shortName(w.name))+' <b style="opacity:.5;font-size:16px;line-height:1">⋯</b>';
+  c.onclick=()=>chipMenu(w,proj,dISO); return c;
+}
+function dayCounts(dISO){const c={};state.rows.forEach(p=>cellWorkers(dISO,p).forEach(w=>c[w.id]=(c[w.id]||0)+1));return c;}
+
+function renderWeek(){
+  const wrap=$("#content"); wrap.innerHTML="";
+  if(state.rows.length===0){const e=document.createElement("div");e.className="card";e.style.padding="22px";e.style.textAlign="center";e.style.color="#6b7280";e.innerHTML='<b style="display:block;color:#111;margin-bottom:6px">No projects yet</b>Switch to Day view and tap ＋ Add project.';wrap.appendChild(e);return;}
+  const days=weekDays();
+  const w=document.createElement("div"); w.className="wktbl-wrap";
+  const t=document.createElement("table"); t.className="wk";
+  const thead=document.createElement("thead"); const hr=document.createElement("tr");
+  const ch=document.createElement("th"); ch.className="pc"; ch.textContent="Project"; hr.appendChild(ch);
+  days.forEach(dISO=>{const d=parseISO(dISO);const th=document.createElement("th");th.innerHTML=DOW[(d.getDay()+6)%7]+"<br>"+(d.getMonth()+1)+"/"+d.getDate();hr.appendChild(th);});
+  thead.appendChild(hr); t.appendChild(thead);
+  const tb=document.createElement("tbody");
+  state.rows.forEach(num=>{
+    const p=projById(num)||{number:num,reference:""}; const tr=document.createElement("tr");
+    const pc=document.createElement("td"); pc.className="pc"; pc.textContent=p.reference||p.number; tr.appendChild(pc);
+    days.forEach(dISO=>{
+      const td=document.createElement("td"); td.className="daycell";
+      const ws=sortedCell(dISO,num);
+      td.innerHTML=ws.length?('<span class="wkcount">'+ws.length+'</span>'+ws.map(x=>'<span class="wname">'+escapeHtml(shortName(x.name))+'</span>').join("")):'<span class="empty">＋</span>';
+      td.onclick=()=>openPicker(num,dISO); tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); w.appendChild(t); wrap.appendChild(w);
+  const hint=document.createElement("div"); hint.className="offbar"; hint.style.margin="10px 0 0"; hint.style.background="#eef2ff"; hint.style.borderColor="#c7d2fe"; hint.style.color="#3730a3";
+  hint.textContent="Tap any cell to add or remove workers. Week shows Mon–Fri; tap a date chip above for Sat/Sun."; wrap.appendChild(hint);
+}
+
+/* ---- sheets ---- */
+function openSheet(titleHTML, bodyNode, doneLabel){
+  const sh=$("#sheet"); sh.innerHTML="";
+  const head=document.createElement("div"); head.className="sh";
+  head.innerHTML='<span class="t">'+titleHTML+'</span>';
+  const done=document.createElement("button"); done.className="done"; done.textContent=doneLabel||"Done"; done.onclick=closeSheet;
+  head.appendChild(done); sh.appendChild(head);
+  const body=document.createElement("div"); body.className="sb"; body.appendChild(bodyNode); sh.appendChild(body);
+  $("#ovl").classList.add("show"); sh.classList.add("show");
+}
+function closeSheet(){$("#ovl").classList.remove("show");$("#sheet").classList.remove("show");}
+
+function openPicker(proj,dISO){
+  const p=projById(proj)||{reference:proj}; 
+  const box=document.createElement("div");
+  const sw=document.createElement("div"); sw.className="search";
+  const inp=document.createElement("input"); inp.type="search"; inp.placeholder="Search workers…"; sw.appendChild(inp); box.appendChild(sw);
+  const list=document.createElement("div"); box.appendChild(list);
+  function draw(){
+    const q=(inp.value||"").toLowerCase().trim(); list.innerHTML="";
+    const assigned=new Set(cellWorkers(dISO,proj).map(w=>w.id));
+    const byD={};
+    DATA.workers.forEach(w=>{ if(q&&!((w.name+" "+w.role+" "+w.discipline).toLowerCase().includes(q)))return; (byD[w.discipline]=byD[w.discipline]||[]).push(w); });
+    const order=DATA.disciplines.concat(Object.keys(byD).filter(d=>!DATA.disciplines.includes(d)));
+    order.forEach(d=>{ if(!byD[d])return;
+      const h=document.createElement("div"); h.className="disc-h"; h.textContent=d; list.appendChild(h);
+      byD[d].forEach(w=>{
+        const row=document.createElement("div"); row.className="prow"+(assigned.has(w.id)?" on":"");
+        row.innerHTML='<span class="dot" style="background:'+discColor(w.discipline)+'"></span><span class="nm">'+escapeHtml(shortName(w.name))+'</span><span class="rl">'+escapeHtml(w.role||"")+'</span><span class="ck">'+(assigned.has(w.id)?"✓":"")+'</span>';
+        row.onclick=()=>{ if(assigned.has(w.id)){removeAssign(dISO,proj,w.id,true);} else {assignWorker(dISO,proj,w.id);bumpFrequent(proj);} markDirty(); draw(); render(); };
+        list.appendChild(row);
+      });
+    });
+  }
+  inp.oninput=draw; draw();
+  openSheet("Add to "+escapeHtml(p.reference||p.number)+" · "+dayLabel(dISO), box, "Done");
+}
+function chipMenu(w,proj,dISO){
+  const box=document.createElement("div");
+  const others=state.rows.filter(r=>String(r)!==String(proj));
+  const mv=document.createElement("div"); mv.className="disc-h"; mv.textContent="Move to"; box.appendChild(mv);
+  if(others.length===0){const e=document.createElement("div");e.className="opt";e.style.color="#9ca3af";e.textContent="No other projects";box.appendChild(e);}
+  others.forEach(r=>{ const pp=projById(r)||{reference:r}; const o=document.createElement("div"); o.className="opt";
+    o.textContent="→ "+(pp.reference||pp.number); o.onclick=()=>{ removeAssign(dISO,proj,w.id,true); assignWorker(dISO,r,w.id); bumpFrequent(r); markDirty(); closeSheet(); render(); toast("Moved to "+(pp.reference||pp.number)); }; box.appendChild(o); });
+  const rm=document.createElement("div"); rm.className="opt danger"; rm.textContent="Remove from "+( (projById(proj)||{}).reference||proj);
+  rm.onclick=()=>{ removeAssign(dISO,proj,w.id); closeSheet(); toast("Removed"); }; box.appendChild(rm);
+  openSheet(escapeHtml(shortName(w.name)), box, "Close");
+}
+function assignWorkerSheet(wid,dISO){
+  const w=DATA.workers.find(x=>x.id===wid)||{name:""};
+  const box=document.createElement("div");
+  if(state.rows.length===0){const e=document.createElement("div");e.className="opt";e.style.color="#9ca3af";e.textContent="Add a project first";box.appendChild(e);}
+  state.rows.forEach(r=>{const pp=projById(r)||{reference:r};const o=document.createElement("div");o.className="opt";
+    o.textContent="→ "+(pp.reference||pp.number);o.onclick=()=>{assignWorker(dISO,r,wid);bumpFrequent(r);markDirty();closeSheet();render();toast("Assigned");};box.appendChild(o);});
+  openSheet("Assign "+escapeHtml(shortName(w.name)), box, "Close");
+}
+function addProjectSheet(){
+  const box=document.createElement("div");
+  const avail=DATA.projects.filter(p=>!state.rows.includes(String(p.number)));
+  const nb=document.createElement("div"); nb.className="menuitem"; nb.style.color="var(--blue)"; nb.textContent="＋ New / ad-hoc project…";
+  nb.onclick=()=>{ closeSheet(); addCustomProject(); }; box.appendChild(nb);
+  if(avail.length){const h=document.createElement("div");h.className="disc-h";h.textContent="From projects.json";box.appendChild(h);}
+  avail.forEach(p=>{const o=document.createElement("div");o.className="menuitem";o.innerHTML='<b>'+escapeHtml(p.reference||p.number)+'</b> <span style="color:#6b7280;font-weight:600;font-size:13px">'+escapeHtml(p.number+" — "+(p.name||""))+'</span>';
+    o.onclick=()=>{addProjectRow(p.number);closeSheet();};box.appendChild(o);});
+  openSheet("Add project", box, "Close");
+}
+function addCustomProject(){
+  const name=(window.prompt("New project / task name:")||"").trim(); if(!name)return;
+  const num="C"+Date.now().toString().slice(-6);
+  state.customProjects.push({number:num,name:name,reference:(name.length<=10?name:name.slice(0,10)),status:"Ad-hoc",custom:true});
+  addProjectRow(num);
+}
+function openMenu(){
+  const box=document.createElement("div");
+  const items=[["＋ Add project",addProjectSheet],["💾 Save now",()=>{saveNow();}],["🖼 Copy image (for Teams)",()=>{closeSheet();copyImage();}],["🖨 PDF / Print",()=>{closeSheet();setTimeout(printSchedule,150);}],["⬇ Export schedule.json",()=>{closeSheet();exportJSON();}]];
+  items.forEach(([t,fn])=>{const o=document.createElement("div");o.className="menuitem";o.textContent=t;o.onclick=()=>{ if(t.indexOf("Add project")>=0){closeSheet();fn();} else fn(); };box.appendChild(o);});
+  openSheet("Menu", box, "Close");
+}
+
+/* ---- data ops ---- */
+function ensureRow(num){num=String(num);if(!state.rows.includes(num))state.rows.push(num);}
+function bumpFrequent(num){num=String(num);state.frequent.counts[num]=(state.frequent.counts[num]||0)+1;state.frequent.recent=[num,...state.frequent.recent.filter(x=>x!==num)].slice(0,10);}
+function addProjectRow(num){num=String(num);if(!state.rows.includes(num)){state.rows.push(num);bumpFrequent(num);markDirty();}render();}
+function removeProjectRow(num){num=String(num);state.rows=state.rows.filter(x=>x!==num);Object.keys(state.assignments).forEach(d=>{if(state.assignments[d])delete state.assignments[d][num];});markDirty();render();}
+function assignWorker(dISO,proj,id){const w=DATA.workers.find(x=>x.id===id);if(!w)return false;state.assignments[dISO]=state.assignments[dISO]||{};const arr=state.assignments[dISO][proj]=state.assignments[dISO][proj]||[];if(arr.some(x=>x.id===id))return false;arr.push({id:w.id,name:w.name,discipline:w.discipline,role:w.role});return true;}
+function removeAssign(dISO,proj,id,silent){const arr=state.assignments[dISO]&&state.assignments[dISO][proj];if(!arr)return;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);if(arr.length===0&&state.assignments[dISO])delete state.assignments[dISO][proj];if(!silent){markDirty();render();}}
+
+/* ---- save ---- */
+function setStatus(cls,txt){const e=$("#status");e.className="status "+(cls||"");e.textContent=txt;}
+function updateOff(){const b=$("#offbar");if(online){b.style.display="none";}else{b.style.display="block";b.innerHTML="<b>On-device mode.</b> Changes save on this phone/tablet. Tap ⋯ → <b>Copy image</b> or <b>Export</b> to share. (To save into the shared office folder, open it from the office PC instead.)";}}
+function snapshot(){return{schedule:{assignments:state.assignments,rows:state.rows,customProjects:state.customProjects},frequent:state.frequent};}
+function mirrorLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(snapshot()));}catch(_){}}
+function loadLocal(){try{const raw=localStorage.getItem(LS_KEY);if(!raw)return;const j=JSON.parse(raw);if(j.schedule){state.assignments=j.schedule.assignments||{};state.rows=j.schedule.rows||[];state.customProjects=j.schedule.customProjects||[];}if(j.frequent)state.frequent={counts:j.frequent.counts||{},recent:j.frequent.recent||[]};}catch(_){}}
+function markDirty(){dirty=true;setStatus("warn","unsaved…");clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,1200);}
+async function saveNow(){clearTimeout(saveTimer);mirrorLocal();if(!online){dirty=false;setStatus("warn","saved on device");return;}if(!dirty){setStatus("ok","saved");return;}setStatus("","saving…");try{const r=await fetch("/api/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(snapshot())});if(!r.ok)throw 0;dirty=false;const j=await r.json();setStatus("ok","saved "+((j.saved||"").slice(11,16)));}catch(e){online=false;updateOff();dirty=false;setStatus("warn","saved on device");}}
+function exportJSON(){const data=Object.assign({},snapshot().schedule,{updated:new Date().toISOString()});const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="schedule.json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},500);toast("schedule.json exported");}
+
+/* ---- image (Teams) ---- */
+function imgDays(){return state.mode==="day"?[state.activeDay]:weekDays();}
+function copyImage(){
+  if(state.rows.length===0){toast("Add a project first");return;}
+  const cv=scheduleCanvas(2);
+  cv.toBlob(blob=>{ if(!blob){toast("Could not build image");return;}
+    if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({"image/png":blob})]).then(()=>toast("Image copied — paste into Teams")).catch(()=>imgFallback(blob));}
+    else imgFallback(blob);
+  },"image/png");
+}
+function imgFallback(blob){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="alpine_schedule.png";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},500);toast("Image saved (clipboard blocked)");}
+function scheduleCanvas(scale){
+  scale=scale||2; const days=imgDays(); const oneDay=days.length===1;
+  const PAD=22,PROJW=150,DAYW=oneDay?440:150,TITLEH=58,HEADH=38,LINE=19,CELLPAD=9;
+  const rows=state.rows.slice();
+  const rowH=rows.map(num=>{let mx=0;days.forEach(d=>{const n=cellWorkers(d,num).length;if(n>mx)mx=n;});return Math.max(40,Math.max(1,mx)*LINE+CELLPAD*2);});
+  const tableW=PROJW+DAYW*days.length, tableH=HEADH+rowH.reduce((a,b)=>a+b,0);
+  const W=PAD*2+tableW, H=PAD*2+TITLEH+(rows.length?tableH:40);
+  const cv=document.createElement("canvas"); cv.width=Math.round(W*scale); cv.height=Math.round(H*scale);
+  const ctx=cv.getContext("2d"); ctx.scale(scale,scale); ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H); ctx.textBaseline="top";
+  ctx.fillStyle="#111827"; ctx.font="700 22px Arial,sans-serif"; ctx.fillText("Alpine Worker Schedule",PAD,PAD);
+  ctx.fillStyle="#6b7280"; ctx.font="13px Arial,sans-serif"; ctx.fillText($("#rangeLbl").textContent+"  •  "+new Date().toLocaleDateString(),PAD,PAD+30);
+  const x0=PAD,y0=PAD+TITLEH;
+  if(!rows.length){ctx.fillStyle="#6b7280";ctx.font="14px Arial,sans-serif";ctx.fillText("No projects scheduled.",PAD,y0);return cv;}
+  const colX=[x0,x0+PROJW]; days.forEach((d,i)=>colX.push(x0+PROJW+DAYW*(i+1)));
+  ctx.fillStyle="#eceef1"; ctx.fillRect(x0,y0,tableW,HEADH);
+  ctx.fillStyle="#111827"; ctx.font="700 12px Arial,sans-serif"; ctx.fillText("Project",x0+8,y0+12);
+  days.forEach((dISO,i)=>{const d=parseISO(dISO);const wd=(d.getDay()+6)%7;ctx.fillStyle=wd>=5?"#9ca3af":"#111827";ctx.font="700 12px Arial,sans-serif";ctx.fillText(DOW[wd]+" "+MON[d.getMonth()]+" "+d.getDate(),colX[i+1]+8,y0+12);});
+  let y=y0+HEADH;
+  rows.forEach((num,ri)=>{const p=projById(num)||{number:num,reference:""};const h=rowH[ri];
+    ctx.fillStyle="#f7f8fa";ctx.fillRect(x0,y,PROJW,h);ctx.fillStyle="#111827";ctx.font="700 13px Arial,sans-serif";ctx.fillText(p.reference||p.number,x0+8,y+9);ctx.fillStyle="#6b7280";ctx.font="10px Arial,sans-serif";ctx.fillText(String(p.number),x0+8,y+27);
+    days.forEach((dISO,i)=>{const cx=colX[i+1];const ws=sortedCell(dISO,num);if(ws.length===0){ctx.fillStyle="#c4c8cf";ctx.font="13px Arial,sans-serif";ctx.fillText("—",cx+8,y+9);}else ws.forEach((w,k)=>{ctx.fillStyle="#1f2937";ctx.font="13px Arial,sans-serif";ctx.fillText(shortName(w.name),cx+8,y+9+k*LINE);});});
+    y+=h;});
+  ctx.strokeStyle="#c8ccd2";ctx.lineWidth=1;const tb=y0+tableH;ctx.beginPath();colX.forEach(cx=>{ctx.moveTo(cx+0.5,y0);ctx.lineTo(cx+0.5,tb);});let yy=y0;ctx.moveTo(x0,yy+0.5);ctx.lineTo(x0+tableW,yy+0.5);yy=y0+HEADH;ctx.moveTo(x0,yy+0.5);ctx.lineTo(x0+tableW,yy+0.5);rows.forEach((n,ri)=>{yy+=rowH[ri];ctx.moveTo(x0,yy+0.5);ctx.lineTo(x0+tableW,yy+0.5);});ctx.stroke();
+  return cv;
+}
+
+/* ---- print ---- */
+function printSchedule(){
+  const days=imgDays(), portrait=days.length===1;
+  let ps=document.getElementById("printPage"); if(!ps){ps=document.createElement("style");ps.id="printPage";document.head.appendChild(ps);}
+  ps.textContent="@page{ size: Letter "+(portrait?"portrait":"landscape")+"; margin:0.5in; }";
+  const root=$("#printRoot"); root.innerHTML="";
+  const h=document.createElement("div"); h.innerHTML='<div class="p-title">Alpine Worker Schedule</div><div class="p-sub">'+escapeHtml($("#rangeLbl").textContent)+' · '+escapeHtml(new Date().toLocaleString())+'</div>'; root.appendChild(h);
+  if(!state.rows.length){root.appendChild(document.createTextNode("No projects scheduled."));window.print();return;}
+  const t=document.createElement("table"); t.className="p-tbl";
+  const thead=document.createElement("thead"); const hr=document.createElement("tr"); hr.appendChild(th("Project"));
+  days.forEach(dISO=>{const d=parseISO(dISO);hr.appendChild(th(DOW[(d.getDay()+6)%7]+" "+MON[d.getMonth()]+" "+d.getDate()));});
+  thead.appendChild(hr); t.appendChild(thead);
+  const tbody=document.createElement("tbody");
+  state.rows.forEach(num=>{const p=projById(num)||{number:num,reference:""};const tr=document.createElement("tr");
+    const pc=document.createElement("td");pc.className="p-proj";pc.innerHTML='<b>'+escapeHtml(p.reference||p.number)+'</b><div class="p-pn">'+escapeHtml(p.number)+'</div>';tr.appendChild(pc);
+    days.forEach(dISO=>{const td=document.createElement("td");const ws=sortedCell(dISO,num);td.innerHTML=ws.length?ws.map(w=>escapeHtml(shortName(w.name))).join("<br>"):"—";tr.appendChild(td);});
+    tbody.appendChild(tr);});
+  t.appendChild(tbody); root.appendChild(t);
+  window.print();
+  function th(x){const e=document.createElement("th");e.textContent=x;return e;}
+}
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),1700);}
+
+boot();
+</script>
+</body>
+</html>
